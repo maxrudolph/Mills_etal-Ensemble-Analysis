@@ -87,18 +87,20 @@ results.ensembleMisfits = zeros(1,numSavedRuns);
 results.ensembleNumLayers = zeros(1,numSavedRuns);
 results.ensembleG = zeros(length(acceptedGm),numSavedRuns);
 
-results.allChoices = zeros(totalSteps,1);
-results.allLikelihoods=zeros(totalSteps,1);
-results.allMisfits = zeros(totalSteps,1);
-results.allProbAccepts = zeros(totalSteps,1);
-results.allVars = zeros(totalSteps,1);
-results.allNumLayers = zeros(totalSteps,1);
+% Per-step diagnostics are stored compactly (18 bytes per step instead of 48):
+% a 4e8-step chain needs about 7 GB for these arrays instead of 19 GB.
+results.allChoices = zeros(totalSteps,1,'int8');
+results.allLikelihoods = zeros(totalSteps,1,'single');
+results.allMisfits = zeros(totalSteps,1,'single');
+results.allProbAccepts = zeros(totalSteps,1,'single');
+results.allVars = zeros(totalSteps,1,'single');
+results.allNumLayers = zeros(totalSteps,1,'uint8');
 % Sets up a 'burn-in' period. Sets the maximum allowed # of layers for a
 % sln at each step to gradually increase
-maxLayersPerStep = []; %This will be the max layers in any given step.
+maxLayersPerStep = zeros(0,1,'uint8'); %This will be the max layers in any given step (uint8 to save memory).
 for iter = 2:pBounds.maxLayers
     maxLayersPerStep = [maxLayersPerStep;...
-        iter*ones(options.mLPSCoefficient*iter,1)];
+        iter*ones(options.mLPSCoefficient*iter,1,'uint8')];
 end
 if length(maxLayersPerStep) < totalSteps %this will most likely be true
     maxLayersPerStep(end+1:totalSteps) = maxLayersPerStep(end);

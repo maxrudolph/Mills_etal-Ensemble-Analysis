@@ -15,6 +15,9 @@ addpath(genpath(fileparts(mfilename('fullpath'))))
 rng(1); %reproducibility
 disp('Loading data...')
 load(filename,'data','forwardModel','results','pBounds','options')
+% Keep only the saved ensemble; the per-step diagnostics (results.all*,
+% results.maxLayers) are several GB and not used here.
+results = rmfield(results, setdiff(fieldnames(results), {'ensembleDepths','ensembleRhos','ensembleMisfits'}));
 slashpos = find(filename == '/',1,'last');
 if isempty(slashpos)
     slashpos=0;
@@ -36,12 +39,11 @@ disp('Model space...')
 nzplot = 1000; %number of imaginary (depth)layers to divide appraisals into
 nRhoBins = 1001; %number of resistivity bins in model space histogram
 
-%Setup logDepthPlot and logRhoPlot
+%Setup logRhoPlot
 numSavedRuns = size(results.ensembleRhos,2);
 minDistL = -1;%log10(min(data.x));
 maxDistL = 5;%log10(max(data.x));
 zVals = logspace(minDistL,maxDistL,nzplot)'; %depth values for evaluating
-logDepthPlot = log10(repmat(zVals,1,numSavedRuns));
 logRhoPlot = zeros(length(zVals),numSavedRuns);
 % will contain the (log) depths resistivities
 %of every ensemble member, formatted to all be uniform.
@@ -69,9 +71,8 @@ end
 %represent the posterior distribution in model space. This will be used not
 %only to calculate the maxLikelihood model, but also to plot the
 %distribution in model space.
-[numElements,binCenters]=hist3([logRhoPlot(:),logDepthPlot(:)],...
-    {linspace(log10(pBounds.rhoMin),log10(pBounds.rhoMax),nRhoBins) ...
-    log10(zVals)},'CDataMode','auto');
+[numElements,binCenters] = modelSpaceHistogram(logRhoPlot, ...
+    linspace(log10(pBounds.rhoMin),log10(pBounds.rhoMax),nRhoBins), log10(zVals));
 % First linspace is for log(rho), second is for log(depth)
 
 %% Data Space Plots
@@ -156,7 +157,7 @@ maxLikelihood = genModelCalc(maxLikelihoodRho,zVals,data,...
 if exact_known
     %Setup true model or exact solution
     [trueDepths,trueRhos] = subStructGen(data.subStructChoice);
-    trueDepthsPlot = 10.^logDepthPlot(:,1);
+    trueDepthsPlot = 10.^log10(zVals);
     trueRhoPlot = longForm(trueDepthsPlot,trueDepths,trueRhos);
     trueModel = calculatedModel(trueDepthsPlot,trueRhoPlot,originalForwardModel(trueDepths,...
         trueRhos,data.lambda),data.y,trueColor,'-','Exact solution');
