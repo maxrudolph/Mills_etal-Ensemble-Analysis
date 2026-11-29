@@ -1,4 +1,4 @@
-clear;
+clearvars -except figureInput; % figureInput: see reproduce/reproduceFigures.m
 close all;
 
 % file_prefix = '~/Box/Davis/Students/Chris Mills/MCMC Box Shared Folder/Ensembles/Ensembles_09132021/';
@@ -11,6 +11,10 @@ filenames = {
  %   'Constable1984_Renner__hierarchical-1_rhoPrior-2_1_22-Feb-2024'
     };
 titles = {'1.0','1.0'};
+if exist('figureInput','var') % set by reproduce/reproduceFigures.m
+    file_prefix = figureInput.prefix; filenames = figureInput.files; titles = figureInput.titles;
+    if isfield(figureInput,'exactKnown'), exact_known = figureInput.exactKnown; end
+end
 numEnsembles = length(filenames);
 
 t = tiledlayout(3,numEnsembles);
@@ -19,7 +23,7 @@ t.Padding = 'compact';
 figure1 = gcf();
 figure1.Position(3:4) = [275 400]*get(groot,'ScreenPixelsPerInch')/72;
 set(gcf,'color','white');
-% load([file_prefix 'Ensemble_' filenames{1}],'results')
+% load([panelPrefix(file_prefix,1) 'Ensemble_' filenames{1}],'results')
 
 % Assumes the following order of plots:
 % 'Exact solution', 'MS Mean','MS Median','MS Max Likelihood'.'DS Best Fit','DS Median'
@@ -34,8 +38,8 @@ displayNames = {'k-Means centroid 1','k-Means centroid 2','k-medians centroid 1'
 
 h=[];
 for i = 1:numEnsembles
-    load([file_prefix 'Analysis_' filenames{i}]);
-    load([file_prefix 'Ensemble_' filenames{i}],...
+    load([panelPrefix(file_prefix,i) 'Analysis_' filenames{i}]);
+    load([panelPrefix(file_prefix,i) 'Ensemble_' filenames{i}],...
         'results','data','forwardModel');
     for j=1:length(allClusterSets)
         clusterset_weighted_errors = cellfun( @(x) x.wre2n,allClusterSets{j} );
@@ -60,7 +64,7 @@ for i = 1:numEnsembles
     round(importantNumbers,2)
 
     nexttile(i+numEnsembles,[2 1])
-    modelSpacePanel(binCenters,numElements,allModels,2*i,line_widths);
+    modelSpacePanel(binCenters,numElements,allModels,2*i,line_widths,false,[]); % field run is piecewise constant
     %     colormap(crameri('lajolla'));
     colormap(flipud(gray));
     if i == 1
@@ -93,6 +97,7 @@ figure(figure1);
 set(gcf,'Visible','off');
 set(gcf,'Renderer','painters');
 exportgraphics(t,'Figure3_field.eps');
+exportgraphics(t,'Figure3_field.pdf');
 set(gcf,'Renderer','opengl');
 
 set(gcf,'Visible','on');

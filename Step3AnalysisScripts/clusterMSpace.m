@@ -9,7 +9,7 @@ cents = zeros(sum(1:maxNum),size(lRPlot,1));
 sumds = zeros(sum(1:maxNum),1);
 
 stream = RandStream('mlfg6331_64');  % Random number stream
-options = statset('UseParallel',1,'UseSubstreams',1,'Streams',stream,'Display','iter');
+options = statset('UseParallel',0,'UseSubstreams',1,'Streams',stream,'Display','iter');
 j = 1;
 for i = 1:maxNum
     fprintf('Calculating for %d clusters\n',i)

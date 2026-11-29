@@ -41,13 +41,23 @@ addParameter(p,'priorOn',defaultPriorOn,@islogical);
 validPriorChoice = @(x) isnumeric(x) && isscalar(x) && any(x == [1 2]);
 addParameter(p,'priorChoice',defaultPriorChoice,validPriorChoice);
 addParameter(p,'piecewiseLinear',defaultLinear,@islogical); % whether to use linear (true) or piecewise constant resistivity
+% Model-space bounds and chain length (defaults: 15 layers, 0.1-1e5 m,
+% log10(hMin) = 0.2, 4e8 steps sampled every 800th step after burn-in)
+validPos = @(x) isnumeric(x) && isscalar(x) && x > 0;
+addParameter(p,'maxLayers',15,@(x) validPos(x) && x == round(x));
+addParameter(p,'depthMin',1e-1,validPos);
+addParameter(p,'depthMax',1e5,validPos);
+addParameter(p,'logHMin',0.2,validPos);   % log10 of minimum layer thickness
+addParameter(p,'numSteps',4e8,@(x) validPos(x) && x == round(x));
+addParameter(p,'saveSkip',800,@(x) validPos(x) && x == round(x));
+addParameter(p,'outputFile','',@ischar);  % output name; default is built from the data file
 parse(p,filename,varargin{:});
 
 addpath(genpath(fileparts(mfilename('fullpath'))))
 load(filename)
 
 %% Set options
-options.numSteps = 4e8; %total iterations for loop.
+options.numSteps = p.Results.numSteps; %total iterations for loop.
 options.mLPSCoefficient = 1e4; %max layers per step, controls 'burn-in' length
 %max layers will be set to 2 for the first 2*mLPSCoef steps, 3 for the next 
 %3*mLPSCoef steps, 4 for the next 4*mLPSCoef steps, etc.
@@ -55,7 +65,7 @@ options.saveStart = floor(options.numSteps/2);
 %saveStart is the # of steps before end to start sampling. Should not
 %sample until max # of layers has been reached AND it has had time to test
 %several models with max # of layers.
-options.saveSkip = 800; %sample every (saveSkip)th step once sampling begins
+options.saveSkip = p.Results.saveSkip; %sample every (saveSkip)th step once sampling begins
 options.alterVar = true; %Whether or not the inversion is hierarchical.
 %Set to true for hierarchical (variance is one of the parame`ters which can
 %change) or false for not (variance will never change from intlVar.
@@ -76,12 +86,19 @@ options.piecewiseLinear = p.Results.piecewiseLinear;
 % Create bounds on parameter values. Some bounds are based on Appendix A
 % in Malinverno 2002. See also the "genericMedium" constructor function
 %Bound parameters. Bounds based on Appendix A, Malinverno 2002
-pBounds.maxLayers = 30; % max # of layers in a given model
-pBounds.depthMin = 1e-1; %min depth for layer interface, ie max thickness of top layer
-pBounds.depthMax = 1e5;%max(data.x); % max depth for layer interface
-pBounds.hMin = 10^((log10(pBounds.depthMax) - log10(pBounds.depthMin))/...
-    (2*pBounds.maxLayers*5)); %min layer thickness. Malinverno 2002 Append A1
+pBounds.maxLayers = p.Results.maxLayers; % max # of layers in a given model
+pBounds.depthMin = p.Results.depthMin; %min depth for layer interface, ie max thickness of top layer
+pBounds.depthMax = p.Results.depthMax; % max depth for layer interface
+pBounds.hMin = 10^p.Results.logHMin; %min layer thickness (log10 units in the sampler)
 pBounds.depthChange = pBounds.hMin; %Std dev for depth changes btwn steps
+% Malinverno 2002 Appendix A1: with 2*maxLayers*log10(hMin) larger than the
+% log-depth range, the birth move can run out of room at large k and stop
+% with 'nbad exceeded max'.
+if 2*pBounds.maxLayers*p.Results.logHMin > log10(pBounds.depthMax/pBounds.depthMin) + 1e-12
+    error('inversion:hMin', ['maxLayers = %d with log10(hMin) = %g needs a log-depth range of at least %g; ' ...
+        'depthMin..depthMax spans %g. Use fewer layers or a smaller hMin.'], pBounds.maxLayers, ...
+        p.Results.logHMin, 2*pBounds.maxLayers*p.Results.logHMin, log10(pBounds.depthMax/pBounds.depthMin));
+end
 pBounds.rhoMin = 1e-8; % min resistivity, ohm meters
 pBounds.rhoMax = 1e8; % max resistivity, ohm meters
 pBounds.priorChoice = p.Results.priorChoice;
@@ -110,7 +127,9 @@ end
 results = mcmcAlgorithm(data,forwardModel,options,pBounds);
 
 %% Save
-if p.Results.priorOn
+if ~isempty(p.Results.outputFile)
+    filenameOut = p.Results.outputFile;
+elseif p.Results.priorOn
     filenameOut = ['Ensemble_', data.subStructChoice,'_',...
         '_hierarchical-',num2str(options.alterVar),...
         '_rhoPrior-',num2str(pBounds.priorChoice),'_',...

@@ -1,4 +1,4 @@
-clear;
+clearvars -except figureInput; % figureInput: see reproduce/reproduceFigures.m
 close all;
 addpath Step1DataGenerationScripts
 addpath Step3AnalysisScripts
@@ -25,17 +25,20 @@ filenames = {
 % titles = {'0.02','0.05','0.1'};
 titles={'0.0','0.0','0.0'};
 % titles={'0.05'};
+if exist('figureInput','var') % set by reproduce/reproduceFigures.m
+    file_prefix = figureInput.prefix; filenames = figureInput.files; titles = figureInput.titles;
+    if isfield(figureInput,'exactKnown'), exact_known = figureInput.exactKnown; end
+end
 numEnsembles = 3%length(filenames);
 
 t = tiledlayout(6,3);
 t.TileSpacing = 'compact';
 t.Padding = 'compact';
 figure1 = gcf();
-% figure1.Position(3:4) = [600 720];
-figure1.Position(3:4) = [275 720]*get(groot,'ScreenPixelsPerInch')/72;
+figure1.Position(3:4) = [600 720]; % paper size; Figure1_PRIOR.m makes the prior-sampling figure
 
 set(gcf,'color','white');
-% load([file_prefix 'Ensemble_' filenames{1}],'results')
+% load([panelPrefix(file_prefix,1) 'Ensemble_' filenames{1}],'results')
 
 exact_color = 'r';
 observations_color = [80 157 191]/255;
@@ -50,9 +53,9 @@ line_styles = {'-','--','--','--','-','-'};
 ind = [1,3,4,7,2,4];
 
 h=[];
-for i = 1:1%numEnsembles    
-    load([file_prefix 'Analysis_' filenames{i}]);
-    load([file_prefix 'Ensemble_' filenames{i}],'results','data','forwardModel','options','pBounds');
+for i = 1:min(numEnsembles,length(filenames))    
+    load([panelPrefix(file_prefix,i) 'Analysis_' filenames{i}]);
+    load([panelPrefix(file_prefix,i) 'Ensemble_' filenames{i}],'results','data','forwardModel','options','pBounds');
     if ~isfield(options,'piecewiseLinear')
         options.piecewiseLinear = false;
     end
@@ -129,7 +132,11 @@ for i = 1:1%numEnsembles
     set(gca,'XTick',1:10);
     hold on
     plot([3 3],get(gca,'Ylim'),'r');
-    xlabel('Number of Layers');
+    if options.piecewiseLinear
+        xlabel('Number of Control Points');
+    else
+        xlabel('Number of Layers');
+    end
     
     %
     %% histogram of noise hyperparameter
@@ -141,8 +148,7 @@ for i = 1:1%numEnsembles
     text(0.90,0.90,char(64+5*(i-1)+4),'units','normalized','FontSize',14);
     set(gca,'YTick',[]);
     % set(gca,'XLim',[0.0 0.2]);
-    % set(gca,'XLim',[1e-4 2e-1],'XScale','log','XTick',[1e-4 1e-3 1e-2 1e-1]);
-    set(gca,'XScale','log')
+    set(gca,'XLim',[1e-4 2e-1],'XScale','log','XTick',[1e-4 1e-3 1e-2 1e-1]);
     xlabel('Noise Hyperparameter')
     
     %% model space pdf
@@ -186,9 +192,8 @@ ylabel('Frequency');
 nexttile(4*numEnsembles+1);
 ylabel('Depth (m)');
 nexttile(numEnsembles*5)
-% uncomment for main text:
-% c=colorbar();
-% c.Label.String = 'Probability (normalized)';
+c=colorbar();
+c.Label.String = 'Probability (normalized)';
 
 
 %% Save the figure

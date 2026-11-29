@@ -1,4 +1,4 @@
-clear;
+clearvars -except figureInput; % figureInput: see reproduce/reproduceFigures.m
 close all;
 addpath Step3AnalysisScripts
 addpath Step2InversionScripts
@@ -15,6 +15,10 @@ filenames = {
 };
 titles = {'0.02','0.05','0.1'};
 % titles={'0.05'};
+if exist('figureInput','var') % set by reproduce/reproduceFigures.m
+    file_prefix = figureInput.prefix; filenames = figureInput.files; titles = figureInput.titles;
+    if isfield(figureInput,'exactKnown'), exact_known = figureInput.exactKnown; end
+end
 numEnsembles = length(filenames);
 
 t = tiledlayout(5,numEnsembles);
@@ -23,7 +27,7 @@ t.Padding = 'compact';
 figure1 = gcf();
 figure1.Position(3:4) = [660 400];
 set(gcf,'color','white');
-load([file_prefix 'Ensemble_' filenames{1}],'results')
+load([panelPrefix(file_prefix,1) 'Ensemble_' filenames{1}],'results')
 
 % Assumes the following order of plots:
 % 'Exact solution', 'MS Mean','MS Median','MS Max Likelihood'.'DS Best Fit','DS Median'
@@ -37,8 +41,8 @@ ind = [1,3,4,7,2,4];
 h=[];
 for i = 1:numEnsembles
     figure(figure1);
-    load([file_prefix 'Analysis_' filenames{i}]);
-    load([file_prefix 'Ensemble_' filenames{i}],'results','data','forwardModel');
+    load([panelPrefix(file_prefix,i) 'Analysis_' filenames{i}]);
+    load([panelPrefix(file_prefix,i) 'Ensemble_' filenames{i}],'results','data','forwardModel');
     nexttile(i)
     for j=1:length(allModels) % re-assign colors based on indexing into color order above
         allModels{j}.color = C(ind(j),:);
