@@ -1,4 +1,4 @@
-clear;
+clearvars -except figureInput; % figureInput: see reproduce/reproduceFigures.m
 close all;
 
 % file_prefix = '../Ensembles_09132021/';
@@ -12,6 +12,10 @@ filenames = {
 '3LayerA__hierarchical-1_rhoPrior-1_0.1.mat'
     };
 titles = {'0.02','0.05','0.1','0.2','-'};
+if exist('figureInput','var') % set by reproduce/reproduceFigures.m
+    file_prefix = figureInput.prefix; filenames = figureInput.files; titles = figureInput.titles;
+    if isfield(figureInput,'exactKnown'), exact_known = figureInput.exactKnown; end
+end
 numEnsembles = length(filenames);
 
 t = tiledlayout(3,numEnsembles);
@@ -20,7 +24,7 @@ t.Padding = 'compact';
 figure1 = gcf();
 figure1.Position(3:4) = [660 400];
 set(gcf,'color','white');
-% load([file_prefix 'Ensemble_' filenames{1}],'results')
+% load([panelPrefix(file_prefix,1) 'Ensemble_' filenames{1}],'results')
 
 % Assumes the following order of plots:
 % 'Exact solution', 'MS Mean','MS Median','MS Max Likelihood'.'DS Best Fit','DS Median'
@@ -34,8 +38,8 @@ displayNames = {'k-Medoids Euclidian 1','k-Medoids Euclidean 2','k-Medoids Manha
 
 h=[];
 for i = 1:numEnsembles
-    load([file_prefix 'Analysis_' filenames{i}]);
-    load([file_prefix 'Ensemble_' filenames{i}],...
+    load([panelPrefix(file_prefix,i) 'Analysis_' filenames{i}]);
+    load([panelPrefix(file_prefix,i) 'Ensemble_' filenames{i}],...
         'results','data','forwardModel','options','pBounds');
     if options.piecewiseLinear
         forwardModel = @(a,b,c) piecewiseLinearWrapper(a,b,c,forwardModel,pBounds);

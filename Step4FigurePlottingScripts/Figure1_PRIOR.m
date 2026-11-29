@@ -1,4 +1,4 @@
-clear;
+clearvars -except figureInput; % figureInput: see reproduce/reproduceFigures.m
 close all;
 addpath Step1DataGenerationScripts
 addpath Step3AnalysisScripts
@@ -18,6 +18,10 @@ titles={'Three Layer Synthetic','Wauchope - Uniform','Wauchope - Normal'};
 
 exact_known=[true,false,false];
 % titles={'0.05'};
+if exist('figureInput','var') % set by reproduce/reproduceFigures.m
+    file_prefix = figureInput.prefix; filenames = figureInput.files; titles = figureInput.titles;
+    if isfield(figureInput,'exactKnown'), exact_known = figureInput.exactKnown; end
+end
 numEnsembles = length(filenames);
 
 t = tiledlayout(6,numEnsembles);
@@ -28,7 +32,7 @@ figure1 = gcf();
 figure1.Position(3:4) = [600 720]*get(groot,'ScreenPixelsPerInch')/72;
 
 set(gcf,'color','white');
-% load([file_prefix 'Ensemble_' filenames{1}],'results')
+% load([panelPrefix(file_prefix,1) 'Ensemble_' filenames{1}],'results')
 
 exact_color = 'r';
 observations_color = [80 157 191]/255;
@@ -44,8 +48,8 @@ ind = [1,3,4,7,2,4];
 
 h=[];
 for i = 1:numEnsembles
-    load([file_prefix 'Analysis_' filenames{i}]);
-    load([file_prefix 'Ensemble_' filenames{i}],'results','data','forwardModel','options','pBounds');
+    load([panelPrefix(file_prefix,i) 'Analysis_' filenames{i}]);
+    load([panelPrefix(file_prefix,i) 'Ensemble_' filenames{i}],'results','data','forwardModel','options','pBounds');
     if ~isfield(options,'piecewiseLinear')
         options.piecewiseLinear = false;
     end

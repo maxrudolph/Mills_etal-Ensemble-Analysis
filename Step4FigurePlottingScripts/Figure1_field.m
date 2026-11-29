@@ -1,4 +1,4 @@
-clear;
+clearvars -except figureInput; % figureInput: see reproduce/reproduceFigures.m
 close all;
 addpath Step1DataGenerationScripts
 addpath Step3AnalysisScripts
@@ -14,6 +14,10 @@ filenames = {
 
 titles = {'wauchope-1','wauchope-0','renner-1','renner-0'};
 % titles={'0.05'};
+if exist('figureInput','var') % set by reproduce/reproduceFigures.m
+    file_prefix = figureInput.prefix; filenames = figureInput.files; titles = figureInput.titles;
+    if isfield(figureInput,'exactKnown'), exact_known = figureInput.exactKnown; end
+end
 numEnsembles = length(filenames);
 
 t = tiledlayout(6,numEnsembles);
@@ -22,7 +26,7 @@ t.Padding = 'compact';
 figure1 = gcf();
 figure1.Position(3:4) = [275 720]*get(groot,'ScreenPixelsPerInch')/72;
 set(gcf,'color','white');
-% load([file_prefix 'Ensemble_' filenames{1}],'results')
+% load([panelPrefix(file_prefix,1) 'Ensemble_' filenames{1}],'results')
 
 exact_color = 'r';
 observations_color = [80 157 191]/255;
@@ -38,8 +42,8 @@ ind = [1,3,4,7,2,4];
 
 h=[];
 for i = 1:numEnsembles    
-    load([file_prefix 'Analysis_' filenames{i}]);
-    load([file_prefix 'Ensemble_' filenames{i}],'results','data','forwardModel');
+    load([panelPrefix(file_prefix,i) 'Analysis_' filenames{i}]);
+    load([panelPrefix(file_prefix,i) 'Ensemble_' filenames{i}],'results','data','forwardModel');
     for j=1:length(allModels) % re-assign colors based on indexing into color order above
         allModels{j}.color = C(ind(j),:);
         allModels{j}.lineStyle = line_styles{j};
@@ -177,5 +181,6 @@ disp('Saving...');
 set(figure1,'Visible','off');
 set(figure1,'Renderer','painters');
 exportgraphics(t,'Figure1_field.eps');
+exportgraphics(t,'Figure1_field.pdf');
 set(figure1,'Renderer','opengl');
 set(figure1,'Visible','on');
